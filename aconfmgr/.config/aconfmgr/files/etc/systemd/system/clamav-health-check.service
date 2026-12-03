@@ -1,0 +1,6 @@
+[Unit]
+Description=ClamAV signature age and scan recency check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/clamav-health-check

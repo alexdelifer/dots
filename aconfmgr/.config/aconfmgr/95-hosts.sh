@@ -38,6 +38,17 @@ mele)
     CopyFile /etc/systemd/system/opencode.service
     CreateLink /etc/systemd/system/default.target.wants/rclone-plex.service /etc/systemd/system/rclone-plex.service
     CreateLink /etc/systemd/system/multi-user.target.wants/synergy.service /usr/lib/systemd/system/synergy.service
+    # endpoint AV for the insurance questionnaire (DELI-314): signatures via the freshclam daemon
+    # (12 checks/day), weekly clamscan of /home/alex + /mnt/HACK. clamav pkg is in 20-hacker.sh.
+    CopyFile /usr/local/bin/clamav-weekly-scan 755
+    CopyFile /etc/systemd/system/clamav-weekly-scan.service
+    CopyFile /etc/systemd/system/clamav-weekly-scan.timer
+    CreateLink /etc/systemd/system/multi-user.target.wants/clamav-freshclam.service /usr/lib/systemd/system/clamav-freshclam.service
+    CreateLink /etc/systemd/system/timers.target.wants/clamav-weekly-scan.timer /etc/systemd/system/clamav-weekly-scan.timer
+    CopyFile /usr/local/bin/clamav-health-check 755
+    CopyFile /etc/systemd/system/clamav-health-check.service
+    CopyFile /etc/systemd/system/clamav-health-check.timer
+    CreateLink /etc/systemd/system/timers.target.wants/clamav-health-check.timer /etc/systemd/system/clamav-health-check.timer
     ;;
 p14s)
     # systemd-boot (entries live in /boot, ignored); Turing T550 runs the open module

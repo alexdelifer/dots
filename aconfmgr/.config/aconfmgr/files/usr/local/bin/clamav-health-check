@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Daily ClamAV health check (DELI-314): signatures < 3 days old, weekly scan within 10 days and clean.
+# Fails the unit and raises a desktop alert on any problem.
+set -u
+now=$(date +%s); msg=""
+db=$(stat -c %Y /var/lib/clamav/daily.cld /var/lib/clamav/daily.cvd 2>/dev/null | sort -n | tail -1)
+if [[ -z $db ]] || (( (now - db) / 86400 >= 3 )); then msg+="signatures missing or >=3d old; "; fi
+if read -r ts rc </var/lib/clamav-scan/last-scan 2>/dev/null; then
+  (( (now - ts) / 86400 < 10 )) || msg+="last weekly scan >10d ago; "
+  [[ $rc == 0 ]] || msg+="last weekly scan rc=$rc; "
+else
+  msg+="no weekly scan recorded; "
+fi
+if [[ -n $msg ]]; then
+  echo "ClamAV health: $msg"
+  runuser -u alex -- env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+    notify-send -u critical "ClamAV health check failed" "$msg" 2>/dev/null || true
+  exit 1
+fi
+echo "ClamAV health ok"

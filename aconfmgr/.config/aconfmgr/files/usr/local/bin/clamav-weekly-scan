@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Weekly ClamAV scan of client-data paths (DELI-314). Run by clamav-weekly-scan.timer.
+# Exit 0 clean, 1 infected, 2 scan error; the unit fails on non-zero and a desktop alert is raised.
+set -u
+LOG=/var/log/clamav/weekly-scan.log
+STATE=/var/lib/clamav-scan
+mkdir -p "$STATE"
+paths=()
+for p in /home/alex /mnt/HACK; do [[ -d $p ]] && paths+=("$p"); done
+if (( ${#paths[@]} == 0 )); then
+  echo "$(date -Is) no scan paths present" >>"$LOG"
+  echo "$(date +%s) 2" >"$STATE/last-scan"
+  exit 2
+fi
+echo "=== $(date -Is) scan start: ${paths[*]}" >>"$LOG"
+clamscan -r -i --no-summary \
+  --exclude-dir='^/home/alex/\.cache' --exclude-dir='^/home/alex/\.local/share/Steam' \
+  --exclude-dir='/node_modules$' "${paths[@]}" >>"$LOG" 2>&1
+rc=$?
+echo "=== $(date -Is) scan end rc=$rc" >>"$LOG"
+echo "$(date +%s) $rc" >"$STATE/last-scan"
+if (( rc != 0 )); then
+  runuser -u alex -- env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+    notify-send -u critical "ClamAV weekly scan: rc=$rc" "See $LOG" 2>/dev/null || true
+fi
+exit "$rc"
