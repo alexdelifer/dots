@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Weekly ClamAV scan of client-data paths (DELI-314). Run by clamav-weekly-scan.timer.
+# Offensive tooling is excluded by path (re-downloadable; engagements stay scanned): /mnt/HACK/{tools,src,
+# rainbowtables,bashbunny,bootable,burp}, ~/tools/offsec, ~/.local/bin/sliver*. Never blanket-exclude ~/Downloads.
 # Exit 0 clean, 1 infected, 2 scan error; the unit fails on non-zero and a desktop alert is raised.
 set -u
 LOG=/var/log/clamav/weekly-scan.log
@@ -15,7 +17,11 @@ fi
 echo "=== $(date -Is) scan start: ${paths[*]}" >>"$LOG"
 clamscan -r -i --no-summary \
   --exclude-dir='^/home/alex/\.cache' --exclude-dir='^/home/alex/\.local/share/Steam' \
-  --exclude-dir='/node_modules$' "${paths[@]}" >>"$LOG" 2>&1
+  --exclude-dir='/node_modules$' \
+  --exclude-dir='^/mnt/HACK/(tools|src|rainbowtables|bashbunny|bootable|burp)(/|$)' \
+  --exclude-dir='^/home/alex/tools/offsec(/|$)' \
+  --exclude='^/home/alex/\.local/bin/sliver[^/]*$' \
+  "${paths[@]}" >>"$LOG" 2>&1
 rc=$?
 echo "=== $(date -Is) scan end rc=$rc" >>"$LOG"
 echo "$(date +%s) $rc" >"$STATE/last-scan"
