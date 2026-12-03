@@ -7,14 +7,17 @@ STATE=/var/lib/clamav-scan
 mkdir -p "$STATE"
 paths=()
 for p in /home/alex /mnt/HACK; do [[ -d $p ]] && paths+=("$p"); done
-{
-  echo "=== $(date -Is) scan start: ${paths[*]}"
-  clamscan -r -i --no-summary \
-    --exclude-dir='^/home/alex/\.cache' --exclude-dir='^/home/alex/\.local/share/Steam' \
-    --exclude-dir='/node_modules$' "${paths[@]}"
-  echo "=== $(date -Is) scan end rc=$?"
-} >>"$LOG" 2>&1
-rc=$(tail -n1 "$LOG" | sed -n 's/.*rc=\([0-9]*\)$/\1/p'); rc=${rc:-2}
+if (( ${#paths[@]} == 0 )); then
+  echo "$(date -Is) no scan paths present" >>"$LOG"
+  echo "$(date +%s) 2" >"$STATE/last-scan"
+  exit 2
+fi
+echo "=== $(date -Is) scan start: ${paths[*]}" >>"$LOG"
+clamscan -r -i --no-summary \
+  --exclude-dir='^/home/alex/\.cache' --exclude-dir='^/home/alex/\.local/share/Steam' \
+  --exclude-dir='/node_modules$' "${paths[@]}" >>"$LOG" 2>&1
+rc=$?
+echo "=== $(date -Is) scan end rc=$rc" >>"$LOG"
 echo "$(date +%s) $rc" >"$STATE/last-scan"
 if (( rc != 0 )); then
   runuser -u alex -- env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \

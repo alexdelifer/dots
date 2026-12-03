@@ -45,6 +45,10 @@ mele)
     CopyFile /etc/systemd/system/clamav-weekly-scan.timer
     CreateLink /etc/systemd/system/multi-user.target.wants/clamav-freshclam.service /usr/lib/systemd/system/clamav-freshclam.service
     CreateLink /etc/systemd/system/timers.target.wants/clamav-weekly-scan.timer /etc/systemd/system/clamav-weekly-scan.timer
+    CopyFile /usr/local/bin/clamav-health-check 755
+    CopyFile /etc/systemd/system/clamav-health-check.service
+    CopyFile /etc/systemd/system/clamav-health-check.timer
+    CreateLink /etc/systemd/system/timers.target.wants/clamav-health-check.timer /etc/systemd/system/clamav-health-check.timer
     ;;
 p14s)
     # systemd-boot (entries live in /boot, ignored); Turing T550 runs the open module
