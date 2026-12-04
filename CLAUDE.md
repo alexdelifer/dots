@@ -145,3 +145,7 @@ Notes: `difftastic` is invoked as `difft`; `ripgrep-all` as `rga`.
 ## Change Rule
 
 If a task changes how this repo works (new module, new Stow package, provisioning change), update this file and the relevant `🤖 AI/SYSTEM_MAP.md` note in `~/Obsidian/DELIFER` in the same task.
+
+## Endpoint AV (mele, DELI-314)
+
+ClamAV on mele: `freshclam` daemon + weekly `clamav-weekly-scan` (Sun 03:00) + daily `clamav-health-check`, all declared in `aconfmgr/.config/aconfmgr/95-hosts.sh`. Offensive tooling is excluded by path in `files/usr/local/bin/clamav-weekly-scan`; `~/tools/offsec/` is the home for tool downloads (excluded). `/mnt/HACK/engagements` and `~/Downloads` stay scanned. A full scan takes ~9h.
