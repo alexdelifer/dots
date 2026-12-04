@@ -2,11 +2,14 @@
 # Weekly ClamAV scan of client-data paths (DELI-314). Run by clamav-weekly-scan.timer.
 # Offensive tooling is excluded by path (re-downloadable; engagements stay scanned): /mnt/HACK/{tools,src,
 # rainbowtables,bashbunny,bootable,burp}, ~/tools/offsec, ~/.local/bin/sliver*. Never blanket-exclude ~/Downloads.
+# Also excluded (2026-12-04 first full scan: 32 hits, all tooling/book false positives, 8.7h runtime): Go module cache,
+# ~/nuclei-templates, ~/sliver source, Obsidian '200 Hacking' Books, and regenerable toolchain caches.
+# ~/tools/offsec/ is the documented home for tool downloads (excluded).
 # Exit 0 clean, 1 infected, 2 scan error; the unit fails on non-zero and a desktop alert is raised.
 set -u
 LOG=/var/log/clamav/weekly-scan.log
 STATE=/var/lib/clamav-scan
-mkdir -p "$STATE"
+mkdir -p "$STATE" "${LOG%/*}"
 paths=()
 for p in /home/alex /mnt/HACK; do [[ -d $p ]] && paths+=("$p"); done
 if (( ${#paths[@]} == 0 )); then
@@ -21,6 +24,11 @@ clamscan -r -i --no-summary \
   --exclude-dir='^/mnt/HACK/(tools|src|rainbowtables|bashbunny|bootable|burp)(/|$)' \
   --exclude-dir='^/home/alex/tools/offsec(/|$)' \
   --exclude='^/home/alex/\.local/bin/sliver[^/]*$' \
+  --exclude-dir='^/home/alex/(holding/home-root/)?go/pkg/mod(/|$)' \
+  --exclude-dir='^/home/alex/(nuclei-templates|sliver)(/|$)' \
+  --exclude-dir='^/home/alex/Obsidian/DELIFER(\.bak)?/200 Hacking/.*Books(/|$)' \
+  --exclude-dir='/\.obsidian/plugins/text-extractor/cache(/|$)' \
+  --exclude-dir='^/home/alex/\.(gradle|npm|rustup)(/|$)' --exclude-dir='^/home/alex/\.cargo/registry(/|$)' \
   "${paths[@]}" >>"$LOG" 2>&1
 rc=$?
 echo "=== $(date -Is) scan end rc=$rc" >>"$LOG"
